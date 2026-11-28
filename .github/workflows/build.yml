@@ -35,7 +35,7 @@ jobs:
       # On retire ici ce qui n'a rien a faire dans l'application.
       - name: Nettoyer le projet avant packaging
         run: |
-          rm -rf source venv .venv uploads assets/uploads local_db.json \
+          rm -rf webapp services/db_direct.py source venv .venv uploads assets/uploads local_db.json \
                  main_mobile.py migrate_to_supabase.py reset_admin.py \
                  supabase_schema.sql "Supabase-Schema-Final (1).sql" \
                  MD5SUMS.txt requirements.txt
@@ -47,29 +47,24 @@ jobs:
       # Les secrets sont ecrits dans services/app_env.py (un .py est toujours
       # embarque dans l'APK, contrairement a un fichier cache .env) et dans .env.
       # On n'ecrit plus de copie dans assets/ et on n'affiche plus .env dans les logs.
-      - name: Create secrets
+      - name: Configurer l'adresse du serveur
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
-          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
-          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
-          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+          API_URL: ${{ secrets.API_URL }}
         run: |
           python3 - <<'PY'
-          import json, os
-          env = {k: os.environ.get(k, "") for k in (
-              "SUPABASE_URL", "SUPABASE_KEY", "CLOUDINARY_CLOUD_NAME",
-              "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET")}
-          if not env["SUPABASE_URL"] or not env["SUPABASE_KEY"]:
-              raise SystemExit("ERREUR : secrets SUPABASE_URL / SUPABASE_KEY absents dans GitHub")
-          env.update({"SUPABASE_BUCKET": "biens", "CLOUDINARY_FOLDER": "immobile", "OTP_MODE": "disabled"})
-          with open("services/app_env.py", "w", encoding="utf-8") as f:
-              f.write("ENV = " + json.dumps(env, ensure_ascii=False, indent=2) + "\n")
-          with open(".env", "w", encoding="utf-8") as f:
-              f.write("".join(f"{k}={v}\n" for k, v in env.items()))
-          print("OK : services/app_env.py et .env generes (valeurs non affichees)")
+          import os
+          url = os.environ.get("API_URL", "").strip()
+          if url:
+              if not url.startswith("https://"):
+                  raise SystemExit("ERREUR : le secret GitHub API_URL doit commencer par https://")
+              with open("services/api_config.py", "w", encoding="utf-8") as f:
+                  f.write("API_URL = " + repr(url) + "\n")
+              print("OK : services/api_config.py genere")
+          elif os.path.exists("services/api_config.py"):
+              print("OK : services/api_config.py du depot utilise")
+          else:
+              raise SystemExit("ERREUR : ajoutez le secret GitHub API_URL (adresse https du serveur)")
           PY
-
       - name: Build APK
         shell: bash
         run: |

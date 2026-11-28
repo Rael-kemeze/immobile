@@ -12,7 +12,7 @@ dependencies = [
     "supabase==2.9.1",
     "python-dotenv==1.0.1",
     "cloudinary",
-    "Pillow",
+    "Pillow", "certifi",
 ]
 
 [tool.flet]
@@ -33,7 +33,8 @@ split_per_abi = true
 [tool.flet.app]
 # Flet empaquette TOUT le dossier du projet (seul "build" est ignore par defaut).
 # On retire ici ce qui n'a rien a faire dans l'APK.
-exclude = ["venv", ".venv", "source", ".git", ".github", "uploads", "assets/uploads", "local_db.json", "apk", "web_server.py", "deploy_web"]
+exclude = ["venv", ".venv", "source", ".git", ".github", "uploads", "assets/uploads", "local_db.json", "apk", "web_server.py", "deploy_web", "webapp", "services/db_direct.py",
+]
 
 [tool.flet.android.meta_data]
 "io.flutter.embedding.android.EnableImpeller" = "false"

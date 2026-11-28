@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% from '_macros.html' import icon with context %}
+{% block title %}Télécharger l'application — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="auth wide"><h1>Application {{ app_name }}</h1>
+<div class="card-form"><h2>{{ icon('download', 18) }} Android (APK)</h2>
+{% if apk_url %}<a class="btn btn-primary btn-lg btn-block" href="{{ apk_url }}">Télécharger l'APK{% if apk_size %} <small>({{ apk_size }} Mo)</small>{% endif %}</a>
+<ol class="small"><li>Ouvrez le fichier téléchargé.</li><li>Autorisez l'installation depuis cette source si Android le demande.</li><li>Lancez {{ app_name }}.</li></ol>
+{% else %}<p class="muted">Le téléchargement sera bientôt disponible.</p>{% endif %}</div>
+<div class="card-form"><h2>iPhone / iPad</h2><p>Utilisez ce site directement. Pour l'avoir comme une application : dans Safari, touchez <strong>Partager</strong> puis <strong>Sur l'écran d'accueil</strong>.</p><a class="btn btn-ghost" href="{{ url_for('index') }}">Voir les annonces</a></div></div>
+{% endblock %}

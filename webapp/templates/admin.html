@@ -1,0 +1,20 @@
+{% extends 'base.html' %}{% from '_macros.html' import icon with context %}
+{% block title %}Administration — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="list-head"><h1>Administration</h1>
+  <div class="row-end"><a class="btn btn-ghost btn-sm" href="{{ url_for('admin_listings') }}">Toutes les annonces</a><a class="btn btn-ghost btn-sm" href="{{ url_for('admin_users') }}">Utilisateurs</a></div></div>
+<div class="grid4 stats">
+  {% for label, key in [('Utilisateurs','users'),('Annonces','biens'),('Actives','actives'),('En attente','pending')] %}
+  <div class="stat"><b>{{ stats.get(key, '—') }}</b><span class="muted">{{ label }}</span></div>{% endfor %}
+</div>
+<h2 class="sec">À valider ({{ pending|length }})</h2>
+{% for b in pending %}
+<div class="row-item">
+  <div><a href="{{ url_for('detail', bien_id=b.id) }}"><strong>{{ b.titre }}</strong></a><br><span class="muted small">{{ b.locality }}, {{ b.city }} · {{ price_text(b) }}</span></div>
+  <div class="row-end">
+    {% for act, lab, cls in [('approve','Approuver','btn-primary'),('reject','Rejeter','btn-ghost'),('delete','Supprimer','btn-danger')] %}
+    <form method="post" action="{{ url_for('admin_listing_action', bien_id=b.id, action=act) }}" class="inline" {% if act == 'delete' %}data-confirm="Supprimer cette annonce ?"{% endif %}><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="next" value="{{ url_for('admin_home') }}"><button class="btn {{ cls }} btn-sm">{{ lab }}</button></form>{% endfor %}
+  </div>
+</div>
+{% else %}<p class="muted">Rien à valider.</p>{% endfor %}
+{% endblock %}

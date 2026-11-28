@@ -1,0 +1,80 @@
+{% from '_macros.html' import icon with context %}<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}{{ app_name }} — Immobilier, partout, simplement.{% endblock %}</title>
+<meta name="description" content="{% block desc %}Annonces immobilières à vendre et à louer partout en Afrique : maisons, studios, chambres et terrains. Contactez directement les propriétaires.{% endblock %}">
+<meta name="theme-color" content="#0F6B3F">
+<link rel="manifest" href="{{ url_for('manifest') }}">
+<link rel="icon" href="{{ url_for('static', filename='favicon.png') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='logo.png') }}">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="{{ app_name }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=1">
+{% block head %}{% endblock %}
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="{{ url_for('index') }}"><img src="{{ url_for('static', filename='logo.png') }}" alt="" width="34" height="34"><span>{{ app_name }}</span></a>
+    <nav class="nav-desktop" aria-label="Navigation">
+      <a href="{{ url_for('index') }}">Annonces</a>
+      {% if user %}<a href="{{ url_for('favorites') }}">Favoris</a><a href="{{ url_for('alerts') }}">Alertes</a>{% endif %}
+      {% if monetization %}<a href="{{ url_for('premium') }}">Premium</a>{% endif %}
+    </nav>
+    <div class="top-actions">
+      <a class="btn btn-ghost btn-sm hide-sm" href="{{ url_for('download') }}">{{ icon('download', 16) }} Appli Android</a>
+      <a class="btn btn-accent btn-sm" href="{{ url_for('publish') }}">{{ icon('plus', 16) }}<span class="hide-xs"> Publier</span></a>
+      {% if user %}
+      <a class="bell" href="{{ url_for('notifications') }}" aria-label="Notifications">{{ icon('bell', 20) }}{% if unread %}<b>{{ unread if unread < 10 else '9+' }}</b>{% endif %}</a>
+      <details class="menu">
+        <summary aria-label="Mon compte"><span class="avatar">{{ (user.username or '?')[:1]|upper }}</span></summary>
+        <div class="menu-pop">
+          <div class="menu-head"><strong>{{ user.username }}</strong><span class="muted">{{ user.phone }}</span></div>
+          <a href="{{ url_for('my_listings') }}">{{ icon('list', 16) }} Mes annonces</a>
+          <a href="{{ url_for('favorites') }}">{{ icon('heart', 16) }} Favoris</a>
+          <a href="{{ url_for('alerts') }}">{{ icon('bell', 16) }} Alertes</a>
+          <a href="{{ url_for('profile') }}">{{ icon('user', 16) }} Mon profil</a>
+          {% if is_admin(user) %}<a href="{{ url_for('admin_home') }}">{{ icon('shield', 16) }} Administration</a>{% endif %}
+          <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit">{{ icon('logout', 16) }} Déconnexion</button></form>
+        </div>
+      </details>
+      {% else %}
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('login') }}">Se connecter</a>
+      <a class="btn btn-primary btn-sm hide-xs" href="{{ url_for('register') }}">Créer un compte</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="flashes" aria-live="polite">
+  {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash flash-{{ cat }}">{{ m }}</div>{% endfor %}{% endwith %}
+  </div>
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div><strong>{{ app_name }}</strong><br><span class="muted">Immobilier, partout, simplement.</span></div>
+    <div class="foot-links">
+      <a href="{{ url_for('index') }}">Annonces</a>
+      <a href="{{ url_for('download') }}">Application Android</a>
+      <a href="{{ url_for('cgu') }}">Conditions d'utilisation</a>
+      {% if site_url %}<a href="{{ site_url }}">Site officiel</a>{% endif %}
+    </div>
+    <div class="muted small">© {{ now_year }} {{ app_name }}</div>
+  </div>
+</footer>
+
+<nav class="tabbar" aria-label="Navigation mobile">
+  <a href="{{ url_for('index') }}" class="{{ 'on' if request.endpoint == 'index' }}">{{ icon('home', 22) }}<span>Accueil</span></a>
+  <a href="{{ url_for('favorites') }}" class="{{ 'on' if request.endpoint == 'favorites' }}">{{ icon('heart', 22) }}<span>Favoris</span></a>
+  <a href="{{ url_for('publish') }}" class="tab-plus" aria-label="Publier une annonce">{{ icon('plus', 26) }}</a>
+  <a href="{{ url_for('alerts') }}" class="{{ 'on' if request.endpoint == 'alerts' }}">{{ icon('bell', 22) }}<span>Alertes</span></a>
+  <a href="{{ url_for('profile') if user else url_for('login') }}" class="{{ 'on' if request.endpoint in ('profile','login','register') }}">{{ icon('user', 22) }}<span>{{ 'Compte' if user else 'Connexion' }}</span></a>
+</nav>
+<script src="{{ url_for('static', filename='app.js') }}?v=1" defer></script>
+</body>
+</html>

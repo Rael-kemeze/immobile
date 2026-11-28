@@ -1,0 +1,49 @@
+{% extends 'base.html' %}{% from '_macros.html' import icon, geo with context %}
+{% block title %}{{ 'Modifier l\'annonce' if bien else 'Publier une annonce' }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="auth wide">
+  <h1>{{ 'Modifier l\'annonce' if bien else 'Publier une annonce' }}</h1>
+  <p class="muted">Des photos nettes et un prix clair attirent plus de contacts.</p>
+  <form method="post" class="form" enctype="multipart/form-data" data-publish data-max="{{ max_photos }}" data-existing="{{ existing|length }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+
+    <fieldset><legend>1. Photos <small>(1 à {{ max_photos }})</small></legend>
+      {% if existing %}<div class="thumbs" id="existing">{% for p in existing %}<label class="thumb"><input type="checkbox" name="keep" value="{{ p }}" checked><img src="{{ thumb(p, 240) }}" alt=""><span class="thumb-x">{{ icon('check', 14) }}</span></label>{% endfor %}</div><p class="muted small">Décochez une photo pour la retirer.</p>{% endif %}
+      <input type="file" id="photos" name="photos" accept="image/*" multiple hidden>
+      <button type="button" class="drop" id="pick">{{ icon('camera', 28) }}<strong>Ajouter des photos</strong><span class="muted">Depuis votre galerie ou l'appareil photo</span></button>
+      <div class="thumbs" id="preview"></div>
+    </fieldset>
+
+    <fieldset><legend>2. Le bien</legend>
+      <div class="chips" role="group" aria-label="Transaction">
+        <label class="chip"><input type="radio" name="transaction" value="VENTE" {{ 'checked' if f.get('transaction','VENTE') == 'VENTE' }}><span>À vendre</span></label>
+        <label class="chip"><input type="radio" name="transaction" value="LOCATION" {{ 'checked' if f.get('transaction') == 'LOCATION' }}><span>À louer</span></label>
+      </div>
+      <div class="chips" role="group" aria-label="Type de bien" id="cats">
+        {% for k, v in cat_labels.items() %}<label class="chip"><input type="radio" name="categorie" value="{{ k }}" {{ 'checked' if f.get('categorie','MAISON') == k }}><span>{{ v }}</span></label>{% endfor %}
+      </div>
+      <label>Titre<input type="text" name="titre" value="{{ f.get('titre','') }}" maxlength="120" placeholder="Ex. Belle maison 3 chambres à Bafoussam" required></label>
+      <label>Description<textarea name="description" rows="5" maxlength="3000" placeholder="Équipements, état, accès, conditions...">{{ f.get('description','') }}</textarea></label>
+      <div class="grid3" data-rooms>
+        <label>Chambres<input type="text" inputmode="numeric" name="chambres" value="{{ f.get('chambres','') }}"></label>
+        <label>Salles de bain<input type="text" inputmode="numeric" name="salles_de_bain" value="{{ f.get('salles_de_bain','') }}"></label>
+        <label>Superficie (m²)<input type="text" inputmode="numeric" name="superficie" value="{{ f.get('superficie','') }}"></label>
+      </div>
+    </fieldset>
+
+    <fieldset><legend>3. Prix et localisation</legend>
+      <label>Prix <small class="muted">(en {{ 'FCFA' }} ou devise locale)</small><input type="text" inputmode="numeric" name="prix" value="{{ f.get('prix','') }}" placeholder="Ex. 35000" data-price></label>
+      <div class="checks">
+        <label class="check"><input type="checkbox" name="prix_discutable" value="1" {{ 'checked' if f.get('prix_discutable') }}> Prix discutable</label>
+        <label class="check"><input type="checkbox" name="prix_sur_place" value="1" data-onsite {{ 'checked' if f.get('prix_sur_place') }}> Prix communiqué sur place</label>
+      </div>
+      {{ geo('country_code', f.get('country_code','CM'), f.get('city',''), cities_json, other_city, f.get('city_other','')) }}
+      <label>Quartier<input type="text" name="locality" value="{{ f.get('locality','') }}" maxlength="60" required></label>
+      <label>Numéro WhatsApp pour vous contacter<input type="tel" name="whatsapp" value="{{ f.get('whatsapp','') }}" inputmode="tel" required></label>
+    </fieldset>
+
+    <button class="btn btn-primary btn-block btn-lg" type="submit" data-submit>{{ 'Enregistrer' if bien else 'Publier l\'annonce' }}</button>
+    <p class="muted small center" data-status></p>
+  </form>
+</div>
+{% endblock %}

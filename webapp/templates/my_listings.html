@@ -1,0 +1,21 @@
+{% extends 'base.html' %}{% from '_macros.html' import icon, card with context %}
+{% block title %}Mes annonces — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="list-head"><h1>Mes annonces</h1><a class="btn btn-primary btn-sm" href="{{ url_for('publish') }}">{{ icon('plus', 16) }} Nouvelle annonce</a></div>
+{% if biens %}
+<div class="grid-cards">
+{% for b in biens %}
+  <div class="mine">
+    {{ card(b, none, request.path) }}
+    <div class="owner-bar">
+      <button class="btn btn-ghost btn-sm" type="button" data-share data-url="{{ url_for('detail', bien_id=b.id, _external=True) }}" data-title="{{ b.titre }}">{{ icon('share', 16) }} Partager</button>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('edit', bien_id=b.id) }}">{{ icon('edit', 16) }} Modifier</a>
+      <form method="post" action="{{ url_for('delete', bien_id=b.id) }}" data-confirm="Supprimer définitivement cette annonce et ses photos ?" class="inline"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn btn-danger btn-sm" type="submit">{{ icon('trash', 16) }} Supprimer</button></form>
+    </div>
+  </div>
+{% endfor %}
+</div>
+{% else %}
+<div class="empty">{{ icon('list', 40) }}<h3>Vous n'avez pas encore d'annonce</h3><p class="muted">Publiez votre premier bien en quelques minutes.</p><a class="btn btn-primary" href="{{ url_for('publish') }}">Publier une annonce</a></div>
+{% endif %}
+{% endblock %}

@@ -702,9 +702,19 @@ def publish_view(page: ft.Page, bien_id: str = None) -> ft.View:
                     snack(page, "Annonce modifiée avec succès")
                 else:
                     payload["user_id"] = user["id"]
-                    db.create_bien(payload)
+                    created = db.create_bien(payload)
                     snack(page, t("publish_success"))
-                page.go("/mes-annonces" if is_edit else "/home")
+                if is_edit:
+                    page.go("/mes-annonces")
+                else:
+                    try:
+                        from components.share_dialog import show_published_dialog
+                        _shown = show_published_dialog(page, created, lambda: page.go("/home"))
+                    except Exception as _e:
+                        print(f"[SHARE] {_e}")
+                        _shown = False
+                    if not _shown:
+                        page.go("/home")
             except Exception as exc:
                 print(f"[PUBLISH] {exc}")
                 set_busy(False)

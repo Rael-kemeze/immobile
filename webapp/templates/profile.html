@@ -1,0 +1,30 @@
+{% extends 'base.html' %}{% from '_macros.html' import icon, geo with context %}
+{% block title %}Mon profil — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="auth wide">
+  <h1>Mon profil</h1>
+  <p class="muted">{{ u.phone }}{% if is_admin(u) %} · <strong>Administrateur</strong>{% endif %}</p>
+  <form method="post" class="form card-form"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="profile">
+    <h2>Informations</h2>
+    <label>Nom d'utilisateur<input type="text" name="username" value="{{ u.username }}" maxlength="40" required></label>
+    <label>E-mail<input type="email" name="email" value="{{ u.email or '' }}"></label>
+    {{ geo('country_code', u.country_code or 'CM', u.city or '', cities_json, other_city) }}
+    <label>Quartier<input type="text" name="locality" value="{{ u.locality or '' }}" maxlength="60" required></label>
+    <button class="btn btn-primary" type="submit">Enregistrer</button>
+  </form>
+  <form method="post" class="form card-form"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="password">
+    <h2>Mot de passe</h2>
+    <label>Mot de passe actuel<input type="password" name="current" autocomplete="current-password" required></label>
+    <div class="grid2"><label>Nouveau<input type="password" name="new" autocomplete="new-password" required></label><label>Confirmer<input type="password" name="confirm" autocomplete="new-password" required></label></div>
+    <button class="btn btn-primary" type="submit">Changer le mot de passe</button>
+  </form>
+  {% if not is_admin(u) %}
+  <form method="post" class="form card-form danger" data-confirm="Supprimer définitivement votre compte, vos annonces et vos favoris ?"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="delete">
+    <h2>Supprimer mon compte</h2><p class="muted small">Action définitive : votre compte, vos annonces et vos favoris seront effacés.</p>
+    <label>Mot de passe<input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="btn btn-danger" type="submit">{{ icon('trash', 16) }} Supprimer mon compte</button>
+  </form>
+  {% endif %}
+  <form method="post" action="{{ url_for('logout') }}" class="center"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn btn-ghost" type="submit">{{ icon('logout', 16) }} Se déconnecter</button></form>
+</div>
+{% endblock %}

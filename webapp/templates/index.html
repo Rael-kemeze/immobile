@@ -1,0 +1,61 @@
+{% extends 'base.html' %}{% from '_macros.html' import icon, card with context %}
+{% block content %}
+<section class="hero">
+  <h1>Immobilier, <em>partout</em>, simplement.</h1>
+  <p>Maisons, studios, chambres et terrains. Contactez directement les propriétaires.</p>
+  <form class="search" method="get" action="{{ url_for('index') }}">
+    <div class="search-row">
+      <label class="search-input">{{ icon('search', 18) }}<input type="search" name="q" value="{{ q }}" placeholder="Quartier, ville ou mot-clé" maxlength="80" aria-label="Rechercher"></label>
+      <button class="btn btn-primary" type="submit">Rechercher</button>
+    </div>
+    <div class="chips" role="group" aria-label="Type de transaction">
+      <label class="chip"><input type="radio" name="tr" value="" {{ 'checked' if not tr }}><span>Tout</span></label>
+      <label class="chip"><input type="radio" name="tr" value="VENTE" {{ 'checked' if tr == 'VENTE' }}><span>À vendre</span></label>
+      <label class="chip"><input type="radio" name="tr" value="LOCATION" {{ 'checked' if tr == 'LOCATION' }}><span>À louer</span></label>
+    </div>
+    <details class="more" {{ 'open' if (cat or city or country or pmin or pmax or neg) }}>
+      <summary>{{ icon('filter', 16) }} Plus de filtres</summary>
+      <div class="grid4">
+        <label>Type de bien
+          <select name="cat"><option value="">Tous</option>{% for k, v in cat_labels.items() %}<option value="{{ k }}" {{ 'selected' if cat == k }}>{{ v }}</option>{% endfor %}</select></label>
+        <label>Ville
+          <select name="city"><option value="">Toutes</option>{% for c in cities %}<option {{ 'selected' if city == c }}>{{ c }}</option>{% endfor %}</select></label>
+        <label>Pays
+          <select name="country"><option value="">Tous</option>{% for c in countries %}<option value="{{ c.code }}" {{ 'selected' if country == c.code }}>{{ c.name }}</option>{% endfor %}</select></label>
+        <label>Prix min<input type="text" inputmode="numeric" name="pmin" value="{{ pmin }}" placeholder="0"></label>
+        <label>Prix max<input type="text" inputmode="numeric" name="pmax" value="{{ pmax }}" placeholder="Illimité"></label>
+        <label class="check"><input type="checkbox" name="neg" value="1" {{ 'checked' if neg }}> Prix discutable seulement</label>
+      </div>
+      <div class="row-end"><a class="btn btn-ghost btn-sm" href="{{ url_for('index') }}">Réinitialiser</a><button class="btn btn-primary btn-sm" type="submit">Appliquer</button></div>
+    </details>
+  </form>
+</section>
+
+{% if not user %}
+<aside class="promo">
+  <div><strong>Créez un compte gratuit</strong><span>pour publier, enregistrer vos favoris et recevoir des alertes.</span></div>
+  <div class="promo-btns"><a class="btn btn-primary btn-sm" href="{{ url_for('register') }}">Créer un compte</a><a class="btn btn-ghost btn-sm" href="{{ url_for('download') }}">{{ icon('download', 16) }} Appli Android</a></div>
+</aside>
+{% endif %}
+
+<div class="list-head"><h2>{{ 'Résultats' if filtered else 'Dernières annonces' }}</h2><span class="muted">{{ total }} annonce{{ 's' if total > 1 }}</span></div>
+{% if biens %}
+<div class="grid-cards">
+  {% for b in biens %}{{ card(b, favs if user else none, request.full_path.rstrip('?')) }}{% endfor %}
+</div>
+{% if pages > 1 %}
+<nav class="pager" aria-label="Pages">
+  {% if page > 1 %}<a class="btn btn-ghost btn-sm" href="{{ url_for('index', page=page-1, **args) }}">← Précédent</a>{% endif %}
+  <span class="muted">Page {{ page }} / {{ pages }}</span>
+  {% if page < pages %}<a class="btn btn-ghost btn-sm" href="{{ url_for('index', page=page+1, **args) }}">Suivant →</a>{% endif %}
+</nav>
+{% endif %}
+{% else %}
+<div class="empty">
+  {{ icon('home', 40) }}
+  <h3>{{ 'Aucun résultat' if filtered else 'Pas encore d\'annonce' }}</h3>
+  <p class="muted">{{ 'Essayez d\'élargir votre recherche.' if filtered else 'Soyez le premier à publier une annonce.' }}</p>
+  {% if filtered %}<a class="btn btn-ghost" href="{{ url_for('index') }}">Voir toutes les annonces</a>{% else %}<a class="btn btn-primary" href="{{ url_for('publish') }}">Publier une annonce</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Connexion — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="auth">
+  <h1>Se connecter</h1>
+  <p class="muted">Avec le même numéro et mot de passe que l'application.</p>
+  <form method="post" class="form" autocomplete="on">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="next" value="{{ next }}">
+    <label>Numéro de téléphone<input type="tel" name="phone" value="{{ phone }}" inputmode="tel" autocomplete="username" placeholder="6 70 00 00 00" required autofocus></label>
+    <label>Mot de passe<span class="pw"><input type="password" name="password" autocomplete="current-password" required><button type="button" class="pw-toggle" data-pw aria-label="Afficher le mot de passe">Afficher</button></span></label>
+    <button class="btn btn-primary btn-block" type="submit">Se connecter</button>
+  </form>
+  <p class="center">Pas encore de compte ? <a href="{{ url_for('register', next=next) }}">Créer un compte</a></p>
+</div>
+{% endblock %}

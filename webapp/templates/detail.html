@@ -1,0 +1,70 @@
+{% extends 'base.html' %}{% from '_macros.html' import icon, card with context %}
+{% block title %}{{ b.titre }} — {{ b.city }} — {{ app_name }}{% endblock %}
+{% block desc %}{{ price_text(b) }} · {{ cat_labels.get(b.categorie, '') }} {{ tr_labels.get(b.transaction, '')|lower }} à {{ b.locality }}, {{ b.city }}{% endblock %}
+{% block head %}{% if b.is_active %}
+{% set _img = thumb((b.photos or [none])[0], 1200) %}
+<link rel="canonical" href="{{ url_for('detail', bien_id=b.id, _external=True) }}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="{{ app_name }}">
+<meta property="og:title" content="{{ b.titre }} — {{ price_text(b) }}">
+<meta property="og:description" content="{{ cat_labels.get(b.categorie, '') }} {{ tr_labels.get(b.transaction, '')|lower }} à {{ b.locality }}, {{ b.city }}">
+<meta property="og:url" content="{{ url_for('detail', bien_id=b.id, _external=True) }}">
+<meta property="og:image" content="{{ _img if _img.startswith('http') else request.host_url.rstrip('/') ~ _img }}">
+<meta name="twitter:card" content="summary_large_image">
+{% endif %}{% endblock %}
+{% block content %}
+<a class="back" href="javascript:history.length>1?history.back():location.href='{{ url_for('index') }}'">← Retour</a>
+{% if not b.is_active %}<div class="flash flash-info">Cette annonce n'est pas publique ({{ 'rejetée' if b.status == 'REJETE' else 'en attente de validation' }}).</div>{% endif %}
+{% if request.args.get('publie') and user and user.id|string == b.user_id|string %}
+<section class="share-card">
+  <h2>{{ icon('check', 20) }} {{ 'Annonce publiée !' if b.is_active else 'Annonce envoyée !' }}</h2>
+  <p class="muted small">Voici le lien de votre annonce.{% if not b.is_active %} Il fonctionnera pour tout le monde dès qu'elle sera approuvée.{% endif %}</p>
+  {% set link = url_for('detail', bien_id=b.id, _external=True) %}
+  <div class="copy-row"><input type="text" readonly value="{{ link }}" onclick="this.select()" aria-label="Lien de l'annonce"></div>
+  <div class="contact">
+    <button class="btn btn-primary" type="button" data-copy="{{ link }}">Copier le lien</button>
+    <a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/?text={{ ('Regarde cette annonce sur ' ~ app_name ~ ' : ' ~ b.titre ~ ' ' ~ link)|urlencode }}">{{ icon('chat', 18) }} WhatsApp</a>
+    <button class="btn btn-ghost" type="button" data-share data-url="{{ link }}" data-title="{{ b.titre }}">{{ icon('share', 18) }} Partager</button>
+  </div>
+</section>
+{% endif %}
+<div class="detail">
+  <section class="gallery" data-gallery>
+    {% set photos = b.photos or [] %}
+    <div class="g-main"><img id="gmain" src="{{ thumb(photos[0] if photos else none, 1100) }}" alt="{{ b.titre }}"></div>
+    {% if photos|length > 1 %}<div class="g-thumbs">{% for p in photos %}<button type="button" class="g-th {{ 'on' if loop.first }}" data-src="{{ thumb(p, 1100) }}" aria-label="Photo {{ loop.index }}"><img loading="lazy" src="{{ thumb(p, 160) }}" alt=""></button>{% endfor %}</div>{% endif %}
+  </section>
+  <section class="info">
+    <div class="tags"><span class="badge {{ 'badge-sale' if b.transaction == 'VENTE' else 'badge-rent' }} static">{{ tr_labels.get(b.transaction, '') }}</span><span class="badge static">{{ cat_labels.get(b.categorie, b.categorie) }}</span>{% if is_featured(b) %}<span class="badge badge-star static">Sponsorisé</span>{% endif %}</div>
+    <h1>{{ b.titre }}</h1>
+    <div class="price big">{{ price_text(b) }}{% if b.prix_discutable and not b.prix_sur_place %} <small>· discutable</small>{% endif %}</div>
+    <p class="muted loc">{{ icon('pin', 16) }} {{ b.locality }}, {{ b.city }}{% if country %}, {{ country.name }}{% endif %} · {{ time_ago(b.created_at) }}</p>
+    <div class="facts">
+      {% if b.chambres is not none and b.chambres != '' %}<div>{{ icon('bed', 20) }}<b>{{ b.chambres }}</b><span>Chambres</span></div>{% endif %}
+      {% if b.salles_de_bain is not none and b.salles_de_bain != '' %}<div>{{ icon('bath', 20) }}<b>{{ b.salles_de_bain }}</b><span>Salles de bain</span></div>{% endif %}
+      {% if b.superficie %}<div>{{ icon('ruler', 20) }}<b>{{ b.superficie }} m²</b><span>Superficie</span></div>{% endif %}
+    </div>
+    {% if b.description %}<h2>Description</h2><p class="desc">{{ b.description }}</p>{% endif %}
+    {% if owner %}<p class="muted small">Publié par <strong>{{ owner.username }}</strong></p>{% endif %}
+
+    <div class="contact">
+      {% if wa_link(b) %}<a class="btn btn-wa" href="{{ wa_link(b) }}?text={{ ('Bonjour, je suis intéressé par votre annonce « ' ~ b.titre ~ ' » sur ' ~ app_name ~ '.')|urlencode }}" target="_blank" rel="noopener">{{ icon('chat', 18) }} WhatsApp</a>{% endif %}
+      {% if tel_link(b) %}<a class="btn btn-primary" href="{{ tel_link(b) }}">{{ icon('phone', 18) }} Appeler</a>{% endif %}
+      {% if user and b.is_active %}
+      <form method="post" action="{{ url_for('favori', bien_id=b.id) }}" data-fav class="inline"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-ghost {{ 'fav-on' if is_fav }}" type="submit">{{ icon('heart', 18) }} <span data-favtext>{{ 'Retiré des favoris' if false else ('Dans mes favoris' if is_fav else 'Favori') }}</span></button></form>
+      {% elif b.is_active %}<a class="btn btn-ghost" href="{{ url_for('login', next=request.path) }}">{{ icon('heart', 18) }} Favori</a>{% endif %}
+      <button class="btn btn-ghost" type="button" data-share data-title="{{ b.titre }}">{{ icon('share', 18) }} Partager</button>
+    </div>
+    {% if user and (user.id == b.user_id or is_admin(user)) %}
+    <div class="owner-bar">
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('edit', bien_id=b.id) }}">{{ icon('edit', 16) }} Modifier</a>
+      <form method="post" action="{{ url_for('delete', bien_id=b.id) }}" data-confirm="Supprimer définitivement cette annonce et ses photos ?" class="inline"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn btn-danger btn-sm" type="submit">{{ icon('trash', 16) }} Supprimer</button></form>
+      {% if is_admin(user) and not b.is_active %}
+      <form method="post" action="{{ url_for('admin_listing_action', bien_id=b.id, action='approve') }}" class="inline"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-primary btn-sm">{{ icon('check', 16) }} Approuver</button></form>
+      {% endif %}
+    </div>
+    {% endif %}
+    <p class="muted small note">Ne versez jamais d'argent avant d'avoir visité le bien. {{ app_name }} met en relation, sans intervenir dans les transactions.</p>
+  </section>
+</div>
+{% if similar %}<h2 class="sec">Annonces similaires</h2><div class="grid-cards">{% for s in similar %}{{ card(s, none, request.path) }}{% endfor %}</div>{% endif %}
+{% endblock %}

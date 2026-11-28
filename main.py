@@ -19,6 +19,7 @@ except Exception:
     FT_ICONS = ft.icons
 
 from services.visitor import SessionFactory as _SessionClass
+from services import loading as _loading
 from services.config import APP_CONFIG, COLORS, LANGUAGES
 from pathlib import Path as _Path
 
@@ -86,6 +87,57 @@ def show_error(page: ft.Page) -> None:
         pass
 
 
+# --- Pile d'ecrans : le bouton retour du telephone revient a l'accueil -----------------
+_ROOT_ROUTES = ("/", "/login", "/splash", "/register", "/cgu", "/verify-otp", "/forgot-password",
+                "/verify-reset-otp", "/reset-password", "/maintenance", "/error", "/home", "/exit")
+_TAB_ROUTES = ("/favoris", "/annonces", "/mes-annonces", "/profile")
+
+
+def _is_android(page):
+    try:
+        return (not getattr(page, "web", False)) and str(getattr(page, "platform", "")).lower().endswith("android")
+    except Exception:
+        return False
+
+
+def _quit_app(page):
+    """Arrete VRAIMENT l'application (processus compris) : sinon Android la laisse a moitie
+    vivante et la reouverture donne un ecran blanc."""
+    print("[NAV] sortie de l'application")
+    try:
+        import os
+        os._exit(0)
+    except Exception:
+        pass
+
+
+def _push_view(page, view, route, prev_views):
+    """Garde l'accueil sous les ecrans secondaires (sinon "retour" ferme l'application).
+    Sous Android, un ecran "garde" invisible reste en bas de pile : quand on le decouvre,
+    c'est que l'utilisateur quitte l'application -> on l'arrete proprement."""
+    stack = []
+    home = prev_views[0] if prev_views else None
+    if getattr(view, "route", None) not in _ROOT_ROUTES and getattr(home, "route", None) == "/home":
+        if route in _TAB_ROUTES:
+            stack = [home]                       # onglet : accueil + onglet
+        else:
+            stack = list(prev_views)[-4:]        # ecran secondaire : on empile sur l'ecran courant
+            if stack[0] is not home:
+                stack.insert(0, home)
+    stack.append(view)
+    if _is_android(page):
+        guard = getattr(page, "_immo_guard", None)
+        if guard is None:
+            guard = ft.View(route="/exit", bgcolor=COLORS["bg"], controls=[])
+            try:
+                page._immo_guard = guard
+            except Exception:
+                pass
+        page.views.append(guard)
+    for v in stack:
+        page.views.append(v)
+
+
 def setup_app(page: ft.Page) -> None:
     Session = _SessionClass.bind(page)
     page.title = APP_CONFIG["APP_NAME"]
@@ -104,6 +156,7 @@ def setup_app(page: ft.Page) -> None:
             pass
 
     init_lang(page)
+    _loading.install(page)
 
     def route_change(e: ft.RouteChangeEvent):
         raw_route = page.route or "/"
@@ -117,6 +170,7 @@ def setup_app(page: ft.Page) -> None:
         if wanted in LANGUAGES:
             set_lang(page, wanted)
 
+        _prev_views = [v for v in page.views if getattr(v, "route", None) != "/exit"]
         page.views.clear()
 
         if APP_CONFIG["MAINTENANCE_MODE"] and not Session.is_admin():
@@ -156,7 +210,7 @@ def setup_app(page: ft.Page) -> None:
             view = _view("views.publish_view", "publish_view")(page, bien_id=route.split("/edit/")[1])
         elif route == "/favoris":
             view = _view("views.user_views", "favoris_view")(page)
-        elif route == "/mes-annonces":
+        elif route in ("/mes-annonces", "/annonces"):
             view = _view("views.user_views", "mes_annonces_view")(page)
         elif route == "/profile":
             view = _view("views.user_views", "profile_view")(page)
@@ -169,18 +223,30 @@ def setup_app(page: ft.Page) -> None:
         else:
             view = _view("views.home_view", "home_view")(page)
 
-        page.views.append(view)
+        _push_view(page, view, route, _prev_views)
         page.update()
 
     def safe_route_change(e: ft.RouteChangeEvent):
         # Si la construction d'une vue plante, on affiche l'erreur au lieu de
         # laisser la liste des vues vide (= page blanche).
+        _loading.start(page)
         try:
-            route_change(e)
+            with _loading.NAV_LOCK:
+                route_change(e)
         except Exception:
             show_error(page)
+        finally:
+            _loading.mark_nav()
+            _loading.done(page)
 
     def view_pop(e):
+        if _loading.recent_nav(1.5):
+            print("[NAV] view_pop ignore (changement d'ecran en cours)")
+            return
+        # Android : [garde, ecran racine] -> retour = l'utilisateur quitte l'application
+        if _is_android(page) and len(page.views) <= 2:
+            _quit_app(page)
+            return
         if len(page.views) > 1:
             page.views.pop()
             page.go(page.views[-1].route)

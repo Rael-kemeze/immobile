@@ -52,6 +52,13 @@ elif [ "$GOT" != "$WANT" ]; then
 fi
 ok "CLI flet $GOT  (dependances figees a $WANT dans pyproject.toml)"
 
+# l'application mobile ne doit parler qu'au serveur : adresse publique obligatoire, aucune cle dans le code
+[ -f services/api_config.py ] && grep -Eq "^API_URL *= *[\"']https://[^\"']+[\"']" services/api_config.py \
+  || die "services/api_config.py doit contenir :  API_URL = \"https://immobile.vercel.app\""
+grep -q "IMMOBILE_REMOTE_DB" services/db.py \
+  || die "services/db.py n'est pas la version 'serveur' (IMMOBILE_REMOTE_DB). Remplacez-le par db_remote.py avant de construire."
+ok "adresse du serveur : $(grep -Eo "https://[^\"']+" services/api_config.py | head -1)"
+
 # ------------------------------------------------- 2. copie propre du projet
 say "2/4  Copie propre du projet (sans venv, source, .git, photos de test...)"
 STAGE="${IMMOBILE_STAGE:-$HOME/.cache/immobile_build}"
@@ -66,12 +73,21 @@ tar -C "$ROOT" \
   --exclude='./main_mobile.py' --exclude='./migrate_to_supabase.py' --exclude='./reset_admin.py' \
   --exclude='./*.sql' --exclude='./*.sh' --exclude='./MD5SUMS.txt' --exclude='./build.log' \
   --exclude='./.sauvegarde*' --exclude='__pycache__' \
+  --exclude='./.env' --exclude='./.env.*' --exclude='./webapp' --exclude='./deploy' --exclude='./deploy_web' --exclude='./*.deb' --exclude='./immobile_webapp' --exclude='./securisation_immobile' --exclude='./api.py' --exclude='./docker*' --exclude='./vercel' \
+  --exclude='./migration' --exclude='./share' --exclude='./pkg*' --exclude='./Dockerfile' --exclude='./.dockerignore' \
+  --exclude='./debug_upload.py' --exclude='./appliquer_*' --exclude='./services/db_direct.py' \
+  --exclude='./LISEZMOI*' --exclude='*.bak_*' --exclude='*.zip' \
   -cf - . | tar -C "$STAGE" -xf -
 N=$(find "$STAGE" -path "$STAGE/build" -prune -o -type f -print | wc -l)
 S=$(du -sk --exclude=build "$STAGE" | cut -f1)
 ok "$N fichiers, $((S / 1024)) Mo a empaqueter (avant : plus de 12 000 fichiers et ~240 Mo)"
 [ "$N" -lt 400 ] || warn "$N fichiers : c'est beaucoup, verifiez le contenu de $STAGE"
-[ -f "$STAGE/.env" ] || warn ".env absent : l'application demarrera en mode LOCAL (sans Supabase)."
+# securite : aucune cle secrete ne doit partir dans l'APK
+if grep -rIlE 'eyJhbGciOi|sb_secret_|CLOUDINARY_API_SECRET *=' "$STAGE" --exclude-dir=build 2>/dev/null | head -3 | grep -q .; then
+  grep -rIlE 'eyJhbGciOi|sb_secret_|CLOUDINARY_API_SECRET *=' "$STAGE" --exclude-dir=build | head -5 >&2
+  die "une cle secrete semble presente dans les fichiers ci-dessus : retirez-la avant de construire."
+fi
+ok "aucune cle Supabase/Cloudinary dans l'APK (l'application passe par le serveur)"
 
 # --------------------------------------------------------------- 3. build
 say "3/4  Construction de l'APK (premiere fois : plusieurs minutes)"

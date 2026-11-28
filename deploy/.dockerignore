@@ -1,0 +1,13 @@
+.env
+.env.bak
+venv
+.venv
+.git
+.github
+build
+apk
+uploads
+assets/uploads
+local_db.json
+.sauvegarde_*
+__pycache__

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% from '_macros.html' import icon with context %}
+{% block title %}Annonces — Administration{% endblock %}
+{% block content %}
+<div class="list-head"><h1>Annonces <small class="muted">({{ total }})</small></h1><a class="btn btn-ghost btn-sm" href="{{ url_for('admin_home') }}">← Administration</a></div>
+<form class="search-row" method="get"><label class="search-input">{{ icon('search', 18) }}<input type="search" name="q" value="{{ q }}" placeholder="Titre, ville, quartier"></label><button class="btn btn-primary">Chercher</button></form>
+{% for b in biens %}
+<div class="row-item">
+  <div><a href="{{ url_for('detail', bien_id=b.id) }}"><strong>{{ b.titre }}</strong></a><br><span class="muted small">{{ b.locality }}, {{ b.city }} · {{ b.status }}{{ '' if b.is_active else ' · masquée' }}</span></div>
+  <div class="row-end">
+    {% if not b.is_active %}<form method="post" action="{{ url_for('admin_listing_action', bien_id=b.id, action='approve') }}" class="inline"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="next" value="{{ request.full_path }}"><button class="btn btn-primary btn-sm">Approuver</button></form>{% endif %}
+    {% if b.is_active %}<form method="post" action="{{ url_for('admin_listing_action', bien_id=b.id, action='reject') }}" class="inline"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="next" value="{{ request.full_path }}"><button class="btn btn-ghost btn-sm">Masquer</button></form>{% endif %}
+    <form method="post" action="{{ url_for('admin_listing_action', bien_id=b.id, action='delete') }}" class="inline" data-confirm="Supprimer cette annonce ?"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="next" value="{{ request.full_path }}"><button class="btn btn-danger btn-sm">Supprimer</button></form>
+  </div>
+</div>
+{% else %}<p class="muted">Aucune annonce.</p>{% endfor %}
+{% endblock %}

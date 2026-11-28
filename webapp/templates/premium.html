@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% from '_macros.html' import icon with context %}
+{% block title %}Premium — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="auth wide"><h1>Offres Premium</h1><p class="muted">Donnez plus de visibilité à vos annonces.</p>
+<div class="grid2 plans">
+{% for p in plans %}<div class="card-form"><h2>{{ p.name }}</h2><div class="price big">{{ '{:,}'.format(p.price).replace(',', ' ') if p.price else 'Gratuit' }}{% if p.price %} <small>FCFA</small>{% endif %}</div>
+<ul>{% for f in p.features %}<li>{{ icon('check', 14) }} {{ f }}</li>{% endfor %}</ul></div>{% endfor %}
+</div>
+{% if whatsapp %}<p class="center"><a class="btn btn-wa btn-lg" href="https://wa.me/{{ whatsapp }}?text={{ 'Bonjour, je souhaite souscrire à une offre Premium sur IMMOBILE.'|urlencode }}" target="_blank" rel="noopener">{{ icon('chat', 18) }} Souscrire via WhatsApp</a></p>
+{% else %}<p class="muted center">Contactez l'administrateur pour activer une offre.</p>{% endif %}</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% from '_macros.html' import icon with context %}
+{% block title %}Notifications — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="auth wide">
+  <div class="list-head"><h1>Notifications</h1>
+  {% if items %}<form method="post"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn btn-ghost btn-sm" type="submit">Tout marquer comme lu</button></form>{% endif %}</div>
+  {% for n in items %}
+  <a class="row-item notif {{ '' if n.is_read else 'unread' }}" href="{{ url_for('detail', bien_id=n.bien_id) if n.bien_id else '#' }}">
+    <div>{{ icon('bell', 16) }} {{ n.message }}</div><span class="muted small">{{ time_ago(n.created_at) }}</span></a>
+  {% else %}<div class="empty">{{ icon('bell', 40) }}<h3>Rien pour le moment</h3><p class="muted">Créez une <a href="{{ url_for('alerts') }}">alerte</a> pour être prévenu des nouvelles annonces.</p></div>{% endfor %}
+</div>
+{% endblock %}

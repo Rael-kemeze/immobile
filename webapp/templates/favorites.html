@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% from '_macros.html' import icon, card with context %}
+{% block title %}Mes favoris — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="list-head"><h1>Mes favoris</h1><span class="muted">{{ biens|length }}</span></div>
+{% if biens %}<div class="grid-cards">{% for b in biens %}{{ card(b, favs, request.path) }}{% endfor %}</div>
+{% else %}<div class="empty">{{ icon('heart', 40) }}<h3>Aucun favori</h3><p class="muted">Touchez le cœur d'une annonce pour la retrouver ici.</p><a class="btn btn-primary" href="{{ url_for('index') }}">Voir les annonces</a></div>{% endif %}
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends 'base.html' %}{% from '_macros.html' import icon, geo with context %}
+{% block title %}Mes alertes — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="auth wide">
+  <h1>Mes alertes</h1>
+  <p class="muted">Soyez prévenu dès qu'une annonce est publiée dans un quartier qui vous intéresse.</p>
+  <form method="post" class="form card-form">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    {{ geo('country', f.get('country','CM'), f.get('city',''), cities_json, other_city, f.get('city_other','')) }}
+    <label>Quartier à surveiller<input type="text" name="zone" maxlength="60" placeholder="Ex. Tamdja" required></label>
+    <button class="btn btn-primary btn-block" type="submit">{{ icon('bell', 16) }} Créer l'alerte</button>
+  </form>
+  <h2 class="sec">Alertes actives</h2>
+  {% for a in alerts %}
+  <div class="row-item"><div>{{ icon('pin', 16) }} <strong>{{ a.zone }}</strong>, {{ a.city }}</div>
+    <form method="post" data-confirm="Supprimer cette alerte ?" class="inline"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ a.id }}"><button class="btn btn-ghost btn-sm" type="submit">{{ icon('trash', 16) }}</button></form></div>
+  {% else %}<p class="muted">Aucune alerte pour le moment.</p>{% endfor %}
+</div>
+{% endblock %}

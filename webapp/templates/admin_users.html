@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% from '_macros.html' import icon with context %}
+{% block title %}Utilisateurs — Administration{% endblock %}
+{% block content %}
+<div class="list-head"><h1>Utilisateurs <small class="muted">({{ total }})</small></h1><a class="btn btn-ghost btn-sm" href="{{ url_for('admin_home') }}">← Administration</a></div>
+<form class="search-row" method="get"><label class="search-input">{{ icon('search', 18) }}<input type="search" name="q" value="{{ q }}" placeholder="Nom, numéro, ville"></label><button class="btn btn-primary">Chercher</button></form>
+{% for u in users %}
+<div class="row-item">
+  <div><strong>{{ u.username }}</strong>{% if is_admin(u) %} <span class="badge static">Admin</span>{% endif %}{% if u.is_blocked %} <span class="badge badge-pending static">Bloqué</span>{% endif %}<br><span class="muted small">{{ u.phone }} · {{ u.city }}</span></div>
+  {% if is_super(user) and not is_admin(u) %}
+  <form method="post" action="{{ url_for('admin_user_action', uid=u.id, action='unblock' if u.is_blocked else 'block') }}" class="inline" {% if not u.is_blocked %}data-confirm="Bloquer cet utilisateur ?"{% endif %}><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="q" value="{{ q }}"><button class="btn {{ 'btn-primary' if u.is_blocked else 'btn-danger' }} btn-sm">{{ 'Débloquer' if u.is_blocked else 'Bloquer' }}</button></form>
+  {% endif %}
+</div>
+{% else %}<p class="muted">Aucun utilisateur.</p>{% endfor %}
+{% endblock %}

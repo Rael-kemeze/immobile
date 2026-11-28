@@ -50,3 +50,6 @@ demo_data/
 venv/
 __pycache__/
 *.log
+webapp/downloads/*.apk
+.sauvegarde_avant_securisation_*/
+.sauvegarde_avant_partage_*/

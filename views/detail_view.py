@@ -37,6 +37,64 @@ def _spec_item(icon: str, label: str, value: Any, color: str = "#0F6B3F"):
         ]),
     )
 
+_MOIS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
+            "septembre", "octobre", "novembre", "décembre"]
+
+
+def _parse_created(raw):
+    """created_at (ISO, avec ou sans fuseau) -> datetime avec fuseau, ou None."""
+    import re
+    from datetime import datetime, timezone
+    if not raw:
+        return None
+    s = re.sub(r"(\.\d{6})\d+", r"\1", str(raw).strip().replace("Z", "+00:00").replace(" ", "T", 1))
+    try:
+        d = datetime.fromisoformat(s)
+    except ValueError:
+        try:
+            d = datetime.strptime(s[:10], "%Y-%m-%d")
+        except ValueError:
+            return None
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def _ago_fr(d) -> str:
+    from datetime import datetime, timezone
+    secs = int((datetime.now(timezone.utc) - d).total_seconds())
+    if secs < 60:
+        return "à l'instant"
+    if secs < 3600:
+        return f"il y a {secs // 60} min"
+    if secs < 86400:
+        return f"il y a {secs // 3600} h"
+    days = secs // 86400
+    if days == 1:
+        return "hier"
+    if days < 30:
+        return f"il y a {days} jours"
+    if days < 365:
+        return f"il y a {days // 30} mois"
+    years = days // 365
+    return f"il y a {years} an" + ("s" if years > 1 else "")
+
+
+def _date_row(bien):
+    """Ligne « Publié le 12 novembre 2025 · il y a 3 jours » (vide si pas de date)."""
+    d = _parse_created(bien.get("created_at"))
+    if d is None:
+        return ft.Container()
+    try:
+        local = d.astimezone()
+    except Exception:
+        local = d
+    icon = getattr(FT_ICONS, "CALENDAR_TODAY_OUTLINED", None) or getattr(FT_ICONS, "SCHEDULE", None)
+    label = f"Publié le {local.day} {_MOIS_FR[local.month - 1]} {local.year} · {_ago_fr(d)}"
+    return ft.Row(spacing=6, controls=[
+        ft.Icon(icon, size=16, color=COLORS["muted"]),
+        ft.Text(label, size=12, color=COLORS["muted"]),
+    ])
+
+
 def detail_view(page: ft.Page, bien_id: str) -> ft.View:
     Session = _SessionClass.bind(page)
     bien = db.get_bien(bien_id)
@@ -184,6 +242,7 @@ def detail_view(page: ft.Page, bien_id: str) -> ft.View:
             ft.Text(bien.get("titre",""), size=20, weight=ft.FontWeight.BOLD, color=COLORS["text"]),
             ft.Text(format_prix(bien), size=22, weight=ft.FontWeight.BOLD, color=COLORS["primary"]),
             location_row,
+            _date_row(bien),
         ]))
 
     # === NOUVEAU: Avance & Caution ===

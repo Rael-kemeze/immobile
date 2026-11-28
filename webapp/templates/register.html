@@ -1,0 +1,23 @@
+{% extends 'base.html' %}{% from '_macros.html' import geo with context %}
+{% block title %}Créer un compte — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="auth wide">
+  <h1>Créer un compte</h1>
+  <p class="muted">Gratuit. Le même compte fonctionne sur l'application Android.</p>
+  <form method="post" class="form">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="next" value="{{ next }}">
+    <label>Nom d'utilisateur<input type="text" name="username" value="{{ f.get('username','') }}" maxlength="40" autocomplete="nickname" required></label>
+    <label>Numéro de téléphone<input type="tel" name="phone" value="{{ f.get('phone','') }}" inputmode="tel" autocomplete="tel" placeholder="6 70 00 00 00" required></label>
+    <label>E-mail (facultatif)<input type="email" name="email" value="{{ f.get('email','') }}" autocomplete="email"></label>
+    {{ geo('country_code', f.get('country_code','CM'), f.get('city',''), cities_json, other_city, f.get('city_other','')) }}
+    <label>Quartier<input type="text" name="locality" value="{{ f.get('locality','') }}" maxlength="60" required></label>
+    <div class="grid2">
+      <label>Mot de passe<span class="pw"><input type="password" name="password" autocomplete="new-password" minlength="6" required><button type="button" class="pw-toggle" data-pw>Afficher</button></span></label>
+      <label>Confirmer<input type="password" name="confirm" autocomplete="new-password" minlength="6" required></label>
+    </div>
+    <label class="check"><input type="checkbox" name="cgu" value="1" required> J'accepte les <a href="{{ url_for('cgu') }}" target="_blank">conditions d'utilisation</a></label>
+    <button class="btn btn-primary btn-block" type="submit">Créer mon compte</button>
+  </form>
+  <p class="center">Déjà inscrit ? <a href="{{ url_for('login', next=next) }}">Se connecter</a></p>
+</div>
+{% endblock %}
